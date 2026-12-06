@@ -79,6 +79,7 @@ class EngineRuntimeWithoutNativeEngineTest {
         EngineRuntimeSelectionService runtimeSelection = createRuntimeSelectionWithoutEngine();
         EvaluationService evaluationService = new EvaluationService(
                 new GameService(),
+                mock(UciGameService.class),
                 runtimeSelection,
                 new LiveEvaluationStreamService(),
                 new EngineLineDisplayService());
@@ -121,6 +122,7 @@ class EngineRuntimeWithoutNativeEngineTest {
         EvaluationService evaluationService = assertDoesNotThrow(() ->
                 new EvaluationService(
                         gameService,
+                        mock(UciGameService.class),
                         runtimeSelection,
                         new LiveEvaluationStreamService(),
                         new EngineLineDisplayService()));
