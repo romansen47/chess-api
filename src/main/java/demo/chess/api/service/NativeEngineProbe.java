@@ -59,13 +59,21 @@ final class NativeEngineProbe {
         }
         if (!Files.isRegularFile(executable)) return NativeEngineAvailabilityReason.EXECUTABLE_NOT_FOUND;
         if (!Files.isExecutable(executable)) return NativeEngineAvailabilityReason.NOT_EXECUTABLE;
+        long startedAt = System.nanoTime();
+        RuntimeDiagnosticService.event("ENGINE_PROBE_START", "engine=" + executable.getFileName());
         try {
             UciEngineDefinition definition = UciEngineInspector.inspect(executable.toString());
+            RuntimeDiagnosticService.event("ENGINE_PROBE_END", "engine=" + executable.getFileName()
+                    + " elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L
+                    + " chess960=" + definition.supportsChess960());
             if (!definition.supportsChess960()) {
                 return NativeEngineAvailabilityReason.CHESS960_UNSUPPORTED;
             }
             return NativeEngineAvailabilityReason.AVAILABLE;
         } catch (Exception e) {
+            RuntimeDiagnosticService.event("ENGINE_PROBE_ERROR", "engine=" + executable.getFileName()
+                    + " elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L
+                    + " reason=" + e.getClass().getSimpleName());
             return NativeEngineAvailabilityReason.UCI_UNRESPONSIVE;
         }
     }
