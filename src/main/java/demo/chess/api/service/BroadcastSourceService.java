@@ -36,7 +36,7 @@ public class BroadcastSourceService {
     private final String lichessToken;
 
     @Autowired
-    public BroadcastSourceService(@Value("${cat.broadcast.lichess-token:}") String lichessToken) {
+    public BroadcastSourceService(@Value("${cat.broadcast.lichess-token:${CAT_BROADCAST_LICHESS_TOKEN:}}") String lichessToken) {
         this(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER)
