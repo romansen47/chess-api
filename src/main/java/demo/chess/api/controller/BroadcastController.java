@@ -1,16 +1,23 @@
 package demo.chess.api.controller;
 
 import java.io.IOException;
+import java.io.StringReader;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import demo.chess.api.service.BroadcastSourceService;
+import demo.chess.api.service.GameLifecycleService;
+import demo.chess.api.service.UciGameService;
+import demo.chess.definitions.engines.impl.NoMoveFoundException;
+import demo.chess.load.SinglePgnGameReader;
 import demo.chess.api.service.BroadcastSourceService.BroadcastFetchException;
 
 /**
@@ -23,9 +30,37 @@ import demo.chess.api.service.BroadcastSourceService.BroadcastFetchException;
 @RequestMapping("/api/broadcast")
 public class BroadcastController {
     private final BroadcastSourceService sources;
+    private final GameLifecycleService lifecycle;
+    private final UciGameService games;
+    private final SinglePgnGameReader singleGameReader = new SinglePgnGameReader();
 
-    public BroadcastController(BroadcastSourceService sources) {
+    public BroadcastController(BroadcastSourceService sources, GameLifecycleService lifecycle, UciGameService games) {
         this.sources = sources;
+        this.lifecycle = lifecycle;
+        this.games = games;
+    }
+
+    /**
+     * Selects exactly one game from the downloaded PGN without importing a
+     * new database record on every broadcast refresh.
+     */
+    @PostMapping(value = "/game", consumes = MediaType.TEXT_PLAIN_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> selectGame(@RequestBody String pgn) {
+        try {
+            SinglePgnGameReader.Result probe = singleGameReader.read(new StringReader(pgn));
+            if (probe.gameCount() != 1) {
+                return ResponseEntity.badRequest().body("Select exactly one complete PGN game.");
+            }
+            lifecycle.prepareForGameReplacement();
+            return ResponseEntity.ok(games.importGame(probe.content()));
+        } catch (IllegalArgumentException | NoMoveFoundException exception) {
+            return ResponseEntity.badRequest().body(exception.getMessage());
+        } catch (IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());
+        } catch (IOException exception) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Could not import broadcast game.");
+        }
     }
 
     @GetMapping(value = "/pgn", produces = MediaType.TEXT_PLAIN_VALUE)
