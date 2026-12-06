@@ -64,7 +64,7 @@ class BroadcastControllerTest {
 
                 1. d4 *
                 """;
-        assertEquals(HttpStatus.BAD_REQUEST, controller.selectGame(pgn).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, controller.selectGame(pgn, false).getStatusCode());
         verifyNoInteractions(lifecycle, games);
     }
 
