@@ -50,6 +50,7 @@ class NativeEngineStartupFailureTest {
 
         EvaluationService service = new EvaluationService(
                 new GameService(),
+                mock(UciGameService.class),
                 context.runtimeSelectionService(),
                 new LiveEvaluationStreamService(),
                 new EngineLineDisplayService());
@@ -72,6 +73,7 @@ class NativeEngineStartupFailureTest {
 
         EvaluationService service = new EvaluationService(
                 new GameService(),
+                mock(UciGameService.class),
                 context.runtimeSelectionService(),
                 new LiveEvaluationStreamService(),
                 new EngineLineDisplayService());
