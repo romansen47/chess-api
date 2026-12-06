@@ -35,7 +35,8 @@ public final class RuntimeDiagnosticController {
         return ResponseEntity.ok(Map.of(
                 "file", diagnostics.filePath(),
                 "lastSampleEpochMillis", diagnostics.lastSampleEpochMillis(),
-                "lastSample", diagnostics.lastSample()));
+                "lastSample", diagnostics.lastSample(),
+                "recentEvents", diagnostics.recentEvents()));
     }
     @PostMapping("/event")
     public ResponseEntity<Void> clientEvent(@RequestBody ClientEvent event) {
