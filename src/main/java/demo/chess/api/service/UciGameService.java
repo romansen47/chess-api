@@ -140,6 +140,14 @@ public class UciGameService {
                 new ArrayList<>(source.getMoveList()));
     }
 
+    /**
+     * Returns a disposable copy of the selected position for native live evaluation.
+     * Unlike the normal game, imported broadcast games are not stored in GameService.
+     */
+    public synchronized Game getSelectedEvaluationGameSnapshot() {
+        return Simulation.forkDummyFrom(getAnalysisMoveHistorySnapshot());
+    }
+
     public synchronized boolean hasImportedGame() {
         return importedContext != null;
     }
