@@ -147,7 +147,7 @@ public class UciGameService {
     public synchronized Game getSelectedEvaluationGameSnapshot() {
         try {
             return Simulation.forkDummyFrom(getAnalysisMoveHistorySnapshot());
-        } catch (NoMoveFoundException exception) {
+        } catch (NoMoveFoundException | IOException exception) {
             throw new IllegalStateException("Cannot reconstruct selected evaluation position", exception);
         }
     }
