@@ -46,13 +46,14 @@ public class BroadcastController {
      */
     @PostMapping(value = "/game", consumes = MediaType.TEXT_PLAIN_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> selectGame(@RequestBody String pgn) {
+    public ResponseEntity<?> selectGame(@RequestBody String pgn,
+            @RequestParam(name = "refresh", defaultValue = "false") boolean refresh) {
         try {
             SinglePgnGameReader.Result probe = singleGameReader.read(new StringReader(pgn));
             if (probe.gameCount() != 1) {
                 return ResponseEntity.badRequest().body("Select exactly one complete PGN game.");
             }
-            lifecycle.prepareForGameReplacement();
+            if (!refresh) lifecycle.prepareForGameReplacement();
             return ResponseEntity.ok(games.importGame(probe.content()));
         } catch (IllegalArgumentException | NoMoveFoundException exception) {
             return ResponseEntity.badRequest().body(exception.getMessage());
