@@ -10,6 +10,7 @@ import demo.chess.api.engine.NativeEngineAvailability;
 import demo.chess.api.engine.NativeEngineRole;
 import demo.chess.api.service.EngineAvailabilityService;
 import demo.chess.api.service.GameService;
+import demo.chess.api.service.RuntimeDiagnosticService;
 import demo.chess.api.service.UciGameService;
 import demo.chess.definitions.ChessStartingPosition;
 import demo.chess.game.Game;
@@ -46,10 +47,12 @@ public class EngineCapabilitiesController {
      */
     @GetMapping("/capabilities")
     public EngineCapabilitiesDto getCapabilities() {
+        long startedAt = System.nanoTime();
+        RuntimeDiagnosticService.event("ENGINE_CAPABILITIES_START", "");
         ChessStartingPosition livePosition = liveStartingPosition();
         ChessStartingPosition analysisPosition = uciGameService.getAnalysisStartingPosition();
 
-        return new EngineCapabilitiesDto(
+        EngineCapabilitiesDto snapshot = new EngineCapabilitiesDto(
                 toDto(engineAvailabilityService.getAvailability(
                         NativeEngineRole.WHITE_PLAYER, livePosition)),
                 toDto(engineAvailabilityService.getAvailability(
@@ -58,6 +61,9 @@ public class EngineCapabilitiesController {
                         NativeEngineRole.EVALUATION, livePosition)),
                 toDto(engineAvailabilityService.getAvailability(
                         NativeEngineRole.GAME_ANALYSIS, analysisPosition)));
+        RuntimeDiagnosticService.event("ENGINE_CAPABILITIES_END",
+                "elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L);
+        return snapshot;
     }
 
     private ChessStartingPosition liveStartingPosition() {
