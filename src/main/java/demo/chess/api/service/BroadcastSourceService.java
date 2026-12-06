@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +35,7 @@ public class BroadcastSourceService {
     private final HttpClient client;
     private final String lichessToken;
 
+    @Autowired
     public BroadcastSourceService(@Value("${cat.broadcast.lichess-token:}") String lichessToken) {
         this(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
