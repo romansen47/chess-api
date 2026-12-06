@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import demo.chess.api.service.BroadcastSourceService;
 import demo.chess.api.service.GameLifecycleService;
+import demo.chess.api.service.RuntimeDiagnosticService;
 import demo.chess.api.service.UciGameService;
 import demo.chess.definitions.engines.impl.NoMoveFoundException;
 import demo.chess.load.SinglePgnGameReader;
@@ -48,18 +49,26 @@ public class BroadcastController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> selectGame(@RequestBody String pgn,
             @RequestParam(name = "refresh", defaultValue = "false") boolean refresh) {
+        long startedAt = System.nanoTime();
+        RuntimeDiagnosticService.event("BROADCAST_IMPORT_START", "refresh=" + refresh + " bytes=" + pgn.length());
         try {
             SinglePgnGameReader.Result probe = singleGameReader.read(new StringReader(pgn));
             if (probe.gameCount() != 1) {
                 return ResponseEntity.badRequest().body("Select exactly one complete PGN game.");
             }
             if (!refresh) lifecycle.prepareForGameReplacement();
-            return ResponseEntity.ok(games.importGame(probe.content()));
+            var selected = games.importGame(probe.content());
+            RuntimeDiagnosticService.event("BROADCAST_IMPORT_OK",
+                    "refresh=" + refresh + " elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L);
+            return ResponseEntity.ok(selected);
         } catch (IllegalArgumentException | NoMoveFoundException exception) {
+            RuntimeDiagnosticService.event("BROADCAST_IMPORT_ERROR", exception.getClass().getSimpleName());
             return ResponseEntity.badRequest().body(exception.getMessage());
         } catch (IllegalStateException exception) {
+            RuntimeDiagnosticService.event("BROADCAST_IMPORT_ERROR", exception.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());
         } catch (IOException exception) {
+            RuntimeDiagnosticService.event("BROADCAST_IMPORT_ERROR", exception.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Could not import broadcast game.");
         }
     }
