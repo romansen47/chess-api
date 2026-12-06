@@ -142,7 +142,7 @@ public class EvaluationService {
     }
 
     /** Always evaluate the selected game; a broadcast is not the live GameService game. */
-    private Game evaluationGameSnapshot() {
+    Game evaluationGameSnapshot() {
         return uciGameService.hasImportedGame()
                 ? uciGameService.getSelectedEvaluationGameSnapshot()
                 : gameService.getCurrentGame();
