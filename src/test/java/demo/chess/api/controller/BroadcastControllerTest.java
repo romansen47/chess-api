@@ -33,10 +33,23 @@ class BroadcastControllerTest {
                 """;
         UciGameDto selected = new UciGameDto();
         when(games.importGame(pgn)).thenReturn(selected);
-        var response = controller.selectGame(pgn);
+        var response = controller.selectGame(pgn, false);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertSame(selected, response.getBody());
         verify(lifecycle).prepareForGameReplacement();
+        verify(games).importGame(pgn);
+    }
+
+    @Test
+    void incrementalRefreshDoesNotStopEngineRuntime() throws Exception {
+        String pgn = """
+                [White "White"]
+                [Black "Black"]
+
+                1. e4 e5 *
+                """;
+        controller.selectGame(pgn, true);
+        verifyNoInteractions(lifecycle);
         verify(games).importGame(pgn);
     }
 
