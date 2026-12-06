@@ -102,7 +102,17 @@ public class BroadcastSourceService {
         if (uri.getHost().equalsIgnoreCase("lichess.org") && !lichessToken.isBlank()) {
             request.header("Authorization", "Bearer " + lichessToken);
         }
-        HttpResponse<InputStream> response = client.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+        long startedAt = System.nanoTime();
+        RuntimeDiagnosticService.event("BROADCAST_FETCH_START", "host=" + uri.getHost());
+        HttpResponse<InputStream> response;
+        try {
+            response = client.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+        } catch (IOException | InterruptedException error) {
+            RuntimeDiagnosticService.event("BROADCAST_FETCH_ERROR", error.getClass().getSimpleName());
+            throw error;
+        }
+        RuntimeDiagnosticService.event("BROADCAST_FETCH_RESPONSE",
+                "status=" + response.statusCode() + " elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L);
         try (InputStream stream = response.body()) {
             if (response.statusCode() != 200) {
                 throw new BroadcastFetchException(response.statusCode(),
@@ -117,6 +127,8 @@ public class BroadcastSourceService {
                 }
                 buffer.write(chunk, 0, read);
             }
+            RuntimeDiagnosticService.event("BROADCAST_FETCH_OK", "bytes=" + buffer.size()
+                    + " elapsedMs=" + (System.nanoTime() - startedAt) / 1_000_000L);
             return buffer.toString(java.nio.charset.StandardCharsets.UTF_8);
         }
     }
