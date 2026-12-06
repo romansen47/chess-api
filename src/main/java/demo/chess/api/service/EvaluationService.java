@@ -27,6 +27,7 @@ public class EvaluationService {
     private static final Log logger = LogFactory.getLog(EvaluationService.class);
 
     private final GameService gameService;
+    private final UciGameService uciGameService;
     private final EngineRuntimeSelectionService engineRuntimeSelectionService;
     private final LiveEvaluationStreamService liveEvaluationStreamService;
     private final EngineLineDisplayService engineLineDisplayService;
@@ -45,10 +46,12 @@ public class EvaluationService {
      */
     public EvaluationService(
             GameService gameService,
+            UciGameService uciGameService,
             EngineRuntimeSelectionService engineRuntimeSelectionService,
             LiveEvaluationStreamService liveEvaluationStreamService,
             EngineLineDisplayService engineLineDisplayService) {
         this.gameService = gameService;
+        this.uciGameService = uciGameService;
         this.engineRuntimeSelectionService = engineRuntimeSelectionService;
         this.liveEvaluationStreamService = liveEvaluationStreamService;
         this.engineLineDisplayService = engineLineDisplayService;
@@ -66,7 +69,7 @@ public class EvaluationService {
      * @return the evaluation
      */
     public synchronized EngineEvaluationDto getEvaluation() {
-        Game game = gameService.getCurrentGame();
+        Game game = evaluationGameSnapshot();
         UciEngineConfig engineConfig = engineRuntimeSelectionService.requireEvaluationConfig();
         EvaluationEngine engine = getEvaluationEngine(engineConfig.getEngine());
         long settingsVersion = engineRuntimeSelectionService.getEvaluationVersion();
@@ -138,13 +141,20 @@ public class EvaluationService {
                 () -> publishBarSnapshot(positionKey, evaluation, depth));
     }
 
+    /** Always evaluate the selected game; a broadcast is not the live GameService game. */
+    private Game evaluationGameSnapshot() {
+        return uciGameService.hasImportedGame()
+                ? uciGameService.getSelectedEvaluationGameSnapshot()
+                : gameService.getCurrentGame();
+    }
+
     private boolean shouldPushDepth(int depth) {
         return depth == 5 || depth == 10 || depth >= 15;
     }
 
     private void publishBarSnapshot(UciPositionKey positionKey, double evaluation, int depth) {
         try {
-            Game currentGame = gameService.getCurrentGame();
+            Game currentGame = evaluationGameSnapshot();
             if (!positionKey.equals(UciPositionKey.from(currentGame))) {
                 return;
             }
