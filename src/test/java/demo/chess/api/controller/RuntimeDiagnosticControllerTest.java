@@ -24,6 +24,20 @@ class RuntimeDiagnosticControllerTest {
     void isUnavailableOutsideDebugMode() {
         System.clearProperty("debugMode");
         assertEquals(HttpStatus.NOT_FOUND, controller.status().getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.clientEvent(
+                new RuntimeDiagnosticController.ClientEvent("BROADCAST_POLL_START", "gameIndex=0"))
+                .getStatusCode());
+    }
+
+    @Test
+    void acceptsOnlyBoundedDiagnosticEventsInDebugMode() {
+        System.setProperty("debugMode", "true");
+        assertEquals(HttpStatus.NO_CONTENT, controller.clientEvent(
+                new RuntimeDiagnosticController.ClientEvent("BROADCAST_POLL_START", "gameIndex=0"))
+                .getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, controller.clientEvent(
+                new RuntimeDiagnosticController.ClientEvent("OTHER", "ignored"))
+                .getStatusCode());
     }
 
     @Test
