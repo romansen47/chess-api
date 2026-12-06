@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executors;
@@ -33,6 +35,7 @@ public final class RuntimeDiagnosticService {
     private static volatile RuntimeDiagnosticService active;
     private static final long SAMPLE_PERIOD_SECONDS = 2L;
     private static final int MAX_ENGINE_DETAILS = 12;
+    private static final int MAX_RECENT_EVENTS = 60;
 
     private final ProgramFeatureService features;
     private final ScheduledExecutorService sampler = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -43,6 +46,7 @@ public final class RuntimeDiagnosticService {
     private final AtomicLong lastSampleEpochMillis = new AtomicLong();
     private final Path path;
     private final Object fileLock = new Object();
+    private final Deque<String> recentEvents = new ArrayDeque<>();
     private volatile String lastSample = "";
 
     public RuntimeDiagnosticService(ProgramFeatureService features) {
@@ -78,6 +82,12 @@ public final class RuntimeDiagnosticService {
 
     public String filePath() {
         return features.isDebugModeEnabled() ? path.toString() : "";
+    }
+
+    public List<String> recentEvents() {
+        synchronized (fileLock) {
+            return List.copyOf(recentEvents);
+        }
     }
 
     public String lastSample() {
@@ -159,6 +169,10 @@ public final class RuntimeDiagnosticService {
         synchronized (fileLock) {
             Files.writeString(path, line, StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            if (!"SAMPLE".equals(kind)) {
+                recentEvents.addLast(line.stripTrailing());
+                while (recentEvents.size() > MAX_RECENT_EVENTS) recentEvents.removeFirst();
+            }
         }
     }
 }
