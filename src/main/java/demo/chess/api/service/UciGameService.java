@@ -145,7 +145,11 @@ public class UciGameService {
      * Unlike the normal game, imported broadcast games are not stored in GameService.
      */
     public synchronized Game getSelectedEvaluationGameSnapshot() {
-        return Simulation.forkDummyFrom(getAnalysisMoveHistorySnapshot());
+        try {
+            return Simulation.forkDummyFrom(getAnalysisMoveHistorySnapshot());
+        } catch (NoMoveFoundException exception) {
+            throw new IllegalStateException("Cannot reconstruct selected evaluation position", exception);
+        }
     }
 
     public synchronized boolean hasImportedGame() {
