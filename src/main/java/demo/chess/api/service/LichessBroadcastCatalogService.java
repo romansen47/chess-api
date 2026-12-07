@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Read-only Lichess official broadcast discovery (NDJSON).
@@ -23,6 +24,7 @@ public class LichessBroadcastCatalogService {
     private final HttpClient client;
     private final JsonMapper json;
 
+    @Autowired
     public LichessBroadcastCatalogService(JsonMapper json) {
         this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build(), json);
