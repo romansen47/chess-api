@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 class LichessBroadcastCatalogServiceTest {
     private final LichessBroadcastCatalogService service =
-            new LichessBroadcastCatalogService(null, new ObjectMapper());
+            new LichessBroadcastCatalogService(null, JsonMapper.builder().build());
 
     @Test
     void parsesOfficialBroadcastNdjsonAndBuildsSafeRoundUrls() throws Exception {
