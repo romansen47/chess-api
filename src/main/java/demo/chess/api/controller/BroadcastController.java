@@ -53,7 +53,10 @@ public class BroadcastController {
         RuntimeDiagnosticService.event("BROADCAST_IMPORT_START", "refresh=" + refresh + " bytes=" + pgn.length());
         try {
             SinglePgnGameReader.Result probe = singleGameReader.read(new StringReader(pgn));
-            if (probe.gameCount() != 1) {
+            if (probe.gameCount() == 0) {
+                return ResponseEntity.badRequest().body("This broadcast game has no moves yet. Choose a round that has started.");
+            }
+            if (probe.gameCount() > 1) {
                 return ResponseEntity.badRequest().body("Select exactly one complete PGN game.");
             }
             if (!refresh) lifecycle.prepareForGameReplacement();
