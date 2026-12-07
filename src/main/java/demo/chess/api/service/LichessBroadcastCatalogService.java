@@ -1,7 +1,7 @@
 package demo.chess.api.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -21,14 +21,14 @@ public class LichessBroadcastCatalogService {
     private static final URI ENDPOINT = URI.create("https://lichess.org/api/broadcast?nb=60");
     private static final int MAX_BYTES = 1_000_000;
     private final HttpClient client;
-    private final ObjectMapper json;
+    private final JsonMapper json;
 
-    public LichessBroadcastCatalogService(ObjectMapper json) {
+    public LichessBroadcastCatalogService(JsonMapper json) {
         this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build(), json);
     }
 
-    LichessBroadcastCatalogService(HttpClient client, ObjectMapper json) {
+    LichessBroadcastCatalogService(HttpClient client, JsonMapper json) {
         this.client = client;
         this.json = json;
     }
