@@ -69,6 +69,23 @@ class BroadcastControllerTest {
     }
 
     @Test
+    void emptyUpcomingRoundExplainsWhyNoGameCanBeImported() {
+        String pgn = """
+                [Event "Upcoming tournament"]
+                [White "White"]
+                [Black "Black"]
+                [Result "*"]
+
+                *
+                """;
+        var response = controller.selectGame(pgn, false);
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals("This broadcast game has no moves yet. Choose a round that has started.",
+                response.getBody());
+        verifyNoInteractions(lifecycle, games);
+    }
+
+    @Test
     void propagatesLichessRateLimits() throws Exception {
         when(source.fetch("https://lichess.org/broadcast/a/b/Ab12Cd34"))
                 .thenThrow(new BroadcastSourceService.BroadcastFetchException(429, "Rate limited"));
